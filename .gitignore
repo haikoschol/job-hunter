@@ -1,0 +1,11 @@
+.env
+.idea
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+.terraform/
+*.tfstate
+*.tfstate.*
+.DS_Store
+.vscode
+target/
