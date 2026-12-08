@@ -1,6 +1,7 @@
 .env
 .idea
 .devenv*
+.direnv/
 devenv.local.nix
 devenv.local.yaml
 .terraform/
