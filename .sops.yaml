@@ -3,4 +3,8 @@ creation_rules:
     age: >-
       age15awyrtxqzsfvzum4u708wejrxkld29qu45pg9c78029m95kjkqdq4yd7pf,
       age12xt9r4s74yyueqact4qwg5cdjh8t7lrnxlx6yqy42u0xg7qrjuus46upxh
+  - path_regex: '^secrets\.peter\.enc\.env$'
+    age: >-
+      age1y35vjm0gyk2ddr7ycladfjzm7jms5v2z7fa8r08ewmnk684u3v9qgkk6an,
+      age12xt9r4s74yyueqact4qwg5cdjh8t7lrnxlx6yqy42u0xg7qrjuus46upxh
 
