@@ -4,7 +4,7 @@ A new developer starts by asking their coding agent to follow this guide. Run co
 
 ## Set up the admin age key once
 
-The project admin runs the following in `devenv shell -- bash`. Share the public recipient printed by `age-keygen -y` with onboarding agents. Keep the private key on the admin’s machine.
+The project admin runs the following in `devenv shell -- bash`. Keep the private key on the admin’s machine.
 
 ```bash
 (
@@ -15,7 +15,6 @@ The project admin runs the following in `devenv shell -- bash`. Share the public
   if [[ ! -e "$admin_key_file" ]]; then
     age-keygen -o "$admin_key_file"
   fi
-  age-keygen -y "$admin_key_file"
 )
 ```
 
@@ -66,24 +65,35 @@ Add the same absolute path to the developer’s gitignored `devenv.local.nix` in
 
 ### Open the onboarding PR
 
-Append a rule under the existing `creation_rules` in `.sops.yaml`. Replace `alice` with the chosen name and use the developer’s and admin’s public recipients as a comma-separated list. Get the admin recipient from the project admin. Escape any regex metacharacters in the filename so the rule matches only that file.
+Append a rule under the existing `creation_rules` in `.sops.yaml`. Replace `alice` with the chosen name and use the developer’s public recipient from `age-keygen -y`. Escape any regex metacharacters in the filename so the rule matches only that file.
 
 ```yaml
   - path_regex: '^secrets\.alice\.enc\.env$'
-    age: >-
-      age1...developer,
-      age1...admin
+    age: age1...developer
 ```
 
-Commit the new `.sops.yaml` rule, push `onboarding-<name>`, and open a PR against the default branch titled `Onboard <name>`. Name the expected secrets file in the PR description and note that the admin will add it before merging. Keep the private age key on the developer’s machine.
+Commit the new `.sops.yaml` rule, push `onboarding-<name>`, and open a PR against the default branch titled `Onboard <name>`. Name the expected secrets file in the PR description and note that the admin will add their own public recipient and the encrypted file before merging. Keep the private age key on the developer’s machine.
 
 ## Project admin
 
-Review and approve the PR after checking that the new rule matches the developer’s filename and includes both expected public recipients. Check out the PR branch so your commit lands in the same PR.
+Check that the PR’s new rule matches the developer’s filename and contains the developer’s public recipient. Check out the PR branch so your changes land in the same PR.
 
 Create S3 credentials for the developer with **Object Read & Write** permission scoped to `job-hunter-tf-state`. OpenTofu uses these credentials and the bucket’s S3 endpoint to store state. Use the cf CLI for Cloudflare operations unless the project has a Wrangler configuration file. [Cloudflare R2 credentials](https://developers.cloudflare.com/r2/get-started/s3/#2-generate-api-credentials)
 
 Create a DigitalOcean personal access token for the developer in the team that owns the infrastructure. Select **Custom Scopes** and grant the resource permissions OpenTofu needs, including any read permissions for data sources and delete permissions for resources it must replace or destroy. Store the token as `DIGITALOCEAN_TOKEN` so the DigitalOcean provider picks it up from the environment. [Create a DigitalOcean token](https://docs.digitalocean.com/reference/api/create-personal-access-token/) · [Token scopes](https://docs.digitalocean.com/reference/api/scopes/) · [Provider reference](https://docs.digitalocean.com/reference/terraform/reference/)
+
+Before creating the encrypted file, derive your public recipient from the admin key configured in `devenv.local.nix`:
+
+```bash
+devenv shell -- bash -euc 'age-keygen -y "$SOPS_ADMIN_AGE_KEY_FILE"'
+```
+
+Append the admin public recipient to the `age` field of the developer’s new rule in `.sops.yaml`, separated by a comma. The rule for `alice` should now look like this:
+
+```yaml
+  - path_regex: '^secrets\.alice\.enc\.env$'
+    age: age1...developer,age1...admin
+```
 
 From the repository root on the PR branch, run [`scripts/create-secrets-file.sh`](../scripts/create-secrets-file.sh) with the developer name from the SOPS rule. Replace `alice` with that name.
 
@@ -95,7 +105,7 @@ Enter the R2 access key ID, R2 secret access key, and DigitalOcean token at the 
 
 The script encrypts `secrets.<name>.enc.env` for both age recipients in `.sops.yaml` and verifies that the admin key configured in `devenv.local.nix` can decrypt it before saving the file.
 
-Commit only the new `secrets.<name>.enc.env` file, push the commit to the PR branch, and merge the PR once the required checks pass. Keep plaintext credentials and private keys out of the PR, logs, and repository.
+Commit the updated `.sops.yaml` and the new `secrets.<name>.enc.env` file together, then push the commit to the PR branch. Verify the rule contains both public recipients and merge once the required reviews and checks pass. Keep plaintext credentials and private keys out of the PR, logs, and repository.
 
 ## Developer’s coding agent after merge
 
