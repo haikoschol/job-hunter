@@ -11,6 +11,7 @@ resource "digitalocean_droplet" "postgres" {
   region    = var.region
   size      = "s-1vcpu-1gb"
   image     = data.digitalocean_image.ubuntu_lts.slug
+  ipv6      = true
   ssh_keys  = [for key_id in var.ssh_key_ids : tostring(key_id)]
   user_data = file("${path.module}/cloud-init.yaml")
 
