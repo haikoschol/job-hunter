@@ -7,6 +7,19 @@ From the repository root, run `direnv allow` to load Go 1.27.4, OpenTofu and
 golang-migrate automatically whenever you enter the directory. You can also run
 `devenv shell` to enter the environment manually.
 
+## Run the application
+
+In the development environment, start PostgreSQL with `devenv up postgres`
+in another terminal, then run `go run ./cmd/job-hunter`.
+
+The default HTTP address is `127.0.0.1:8080`; override it with `HTTP_ADDR`.
+`GET /health/live` checks liveness; `GET /health/ready` also checks the database
+and returns HTTP 503 when it is unavailable.
+
+Outside devenv, `DATABASE_URL` is required and must specify the PostgreSQL host,
+user and database. It also overrides the local connection inside devenv.
+Use `PGPASSFILE` or `PGPASSWORD` for the password. `LOG_LEVEL` defaults to `INFO`.
+
 ## Database migrations
 
 Run these commands in the development environment:
