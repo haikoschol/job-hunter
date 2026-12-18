@@ -13,7 +13,7 @@ import (
 	"github.com/haikoschol/job-hunter/internal/database"
 )
 
-func Run(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+func Run(ctx context.Context, cfg config.WebConfig, logger *slog.Logger) error {
 	logger.Debug("checking database connection")
 	pool, err := database.Open(ctx, cfg.DatabaseURL)
 	if err != nil {

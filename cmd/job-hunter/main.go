@@ -17,7 +17,7 @@ func main() {
 
 func run() int {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	cfg, err := config.Load()
+	cfg, err := config.LoadWeb()
 	if err != nil {
 		logger.Error("invalid configuration", "error", err.Error())
 		return 1
