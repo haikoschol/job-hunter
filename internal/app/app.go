@@ -57,12 +57,17 @@ func Run(ctx context.Context, cfg config.WebConfig, logger *slog.Logger) error {
 		logger.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		if err := server.Shutdown(shutdownCtx); err != nil {
+		shutdownErr := server.Shutdown(shutdownCtx)
+		if shutdownErr != nil {
 			_ = server.Close()
-			<-served
+		}
+		serveErr := <-served
+		if shutdownErr != nil {
 			return errors.New("HTTP shutdown did not finish within the allowed time")
 		}
-		<-served
+		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			return errors.New("HTTP server stopped unexpectedly")
+		}
 		logger.Info("HTTP server stopped")
 		return nil
 	}
