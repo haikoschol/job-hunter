@@ -3,33 +3,19 @@ package config
 import (
 	"errors"
 	"log/slog"
-	"net"
 	"net/url"
 	"os"
 	"os/user"
 	"path/filepath"
-	"strconv"
 )
 
 type Config struct {
 	DatabaseURL string
-	HTTPAddr    string
 	LogLevel    slog.Level
 }
 
 func Load() (Config, error) {
-	cfg := Config{HTTPAddr: "127.0.0.1:8080", LogLevel: slog.LevelInfo}
-	if value, ok := os.LookupEnv("HTTP_ADDR"); ok {
-		cfg.HTTPAddr = value
-	}
-	_, port, err := net.SplitHostPort(cfg.HTTPAddr)
-	if err != nil {
-		return Config{}, errors.New("HTTP_ADDR must be a host:port address")
-	}
-	portNumber, err := strconv.Atoi(port)
-	if err != nil || portNumber < 1 || portNumber > 65535 {
-		return Config{}, errors.New("HTTP_ADDR must contain a port between 1 and 65535")
-	}
+	cfg := Config{LogLevel: slog.LevelInfo}
 	if value, ok := os.LookupEnv("LOG_LEVEL"); ok {
 		if err := cfg.LogLevel.UnmarshalText([]byte(value)); err != nil {
 			return Config{}, errors.New("LOG_LEVEL must be a slog level such as DEBUG, INFO, WARN or ERROR")
