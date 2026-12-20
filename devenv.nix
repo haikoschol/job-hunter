@@ -1,13 +1,20 @@
 { pkgs, ... }:
 
 let
+  go = pkgs.go_1_27.overrideAttrs (finalAttrs: _: {
+    version = "1.27.5";
+    src = pkgs.fetchurl {
+      url = "https://go.dev/dl/go${finalAttrs.version}.src.tar.gz";
+      hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+    };
+  });
   nodejs = pkgs.nodejs_26;
   pgconsole = pkgs.callPackage ./devenv/pgconsole { inherit nodejs; };
 in
 {
   packages = with pkgs; [
     age
-    go_1_27
+    go
     go-migrate
     jq
     opentofu
