@@ -1,0 +1,29 @@
+[Unit]
+Description=Receive signed Job Hunter release notifications
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=job-hunter-webhook
+StateDirectoryMode=0700
+LoadCredential=hooks.json:/etc/job-hunter/hooks.json
+ExecStart=/usr/bin/webhook -ip 127.0.0.1 -port 9091 -hooks ${CREDENTIALS_DIRECTORY}/hooks.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=64M
+TasksMax=64
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target
