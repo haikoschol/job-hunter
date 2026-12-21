@@ -1,0 +1,28 @@
+[
+  {
+    "id": "deploy-release",
+    "execute-command": "/usr/local/libexec/job-hunter-deploy",
+    "command-working-directory": "/var/lib/job-hunter-webhook",
+    "incoming-payload-content-type": "application/json",
+    "include-command-output-in-response": true,
+    "include-command-output-in-response-on-error": false,
+    "success-http-response-code": 202,
+    "trigger-rule-mismatch-http-response-code": 403,
+    "http-methods": ["POST"],
+    "pass-arguments-to-command": [
+      {"source": "string", "name": "queue"},
+      {"source": "payload", "name": "release.tag_name"}
+    ],
+    "trigger-rule": {
+      "and": [
+        {"match": {"type": "payload-hmac-sha256", "secret": "SET_DURING_SETUP", "parameter": {"source": "header", "name": "X-Hub-Signature-256"}}},
+        {"match": {"type": "value", "value": "release", "parameter": {"source": "header", "name": "X-GitHub-Event"}}},
+        {"match": {"type": "value", "value": "published", "parameter": {"source": "payload", "name": "action"}}},
+        {"match": {"type": "value", "value": "haikoschol/job-hunter", "parameter": {"source": "payload", "name": "repository.full_name"}}},
+        {"match": {"type": "value", "value": "false", "parameter": {"source": "payload", "name": "release.draft"}}},
+        {"match": {"type": "value", "value": "false", "parameter": {"source": "payload", "name": "release.prerelease"}}},
+        {"match": {"type": "regex", "regex": "^jh-[0-9a-f]{12}$", "parameter": {"source": "payload", "name": "release.tag_name"}}}
+      ]
+    }
+  }
+]

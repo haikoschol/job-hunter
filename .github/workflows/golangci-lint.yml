@@ -3,6 +3,9 @@ name: checks
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,3 +42,96 @@ jobs:
           go-version-file: go.mod
       - name: Run govulncheck
         run: go tool govulncheck ./...
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go build ./...
+      - run: go run ./cmd/db-migrate manifest "$GITHUB_SHA" > /dev/null
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [lint, govulncheck, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      CGO_ENABLED: '0'
+      GOOS: linux
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build release assets from the checked commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/job-hunter-release"
+          mkdir -p "$output"
+          for command in job-hunter importer db-migrate; do
+            go build -trimpath -ldflags='-s -w' -o "$output/$command-linux-amd64" "./cmd/$command"
+          done
+          "$output/db-migrate-linux-amd64" manifest "$GITHUB_SHA" > "$output/manifest.json"
+          cd "$output"
+          sha256sum job-hunter-linux-amd64 importer-linux-amd64 db-migrate-linux-amd64 manifest.json > SHA256SUMS
+      - name: Publish the complete stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="jh-${GITHUB_SHA:0:12}"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo 'main has advanced; skipping outdated release'
+            exit 0
+          fi
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          existing=$(jq -c --arg tag "$tag" '.[] | select(.tag_name == $tag)' <<< "$releases")
+          if [[ -n "$existing" ]]; then
+            jq -e --arg sha "$GITHUB_SHA" '.target_commitish == $sha and .prerelease == false' <<< "$existing" > /dev/null
+            if [[ $(jq -r '.draft' <<< "$existing") == false ]]; then
+              echo 'Release is already published; keeping its assets unchanged'
+              exit 0
+            fi
+          fi
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
+          ref=$(jq -c --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref)' <<< "$refs")
+          if [[ -z "$ref" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" > /dev/null
+          else
+            jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha' <<< "$ref" > /dev/null
+          fi
+          if [[ -z "$existing" ]]; then
+            gh release create "$tag" --verify-tag --draft --target "$GITHUB_SHA" --title "$tag" --notes "Build of $GITHUB_SHA"
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/job-hunter-release/"* --clobber
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo 'main has advanced; leaving the outdated release unpublished'
+            exit 0
+          fi
+          gh release edit "$tag" --draft=false --latest

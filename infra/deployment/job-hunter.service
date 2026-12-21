@@ -1,0 +1,39 @@
+[Unit]
+Description=Job Hunter web application
+After=network.target postgresql.service
+Wants=postgresql.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=job-hunter
+Group=job-hunter
+WorkingDirectory=/var/lib/job-hunter
+EnvironmentFile=/etc/job-hunter/app.env
+LoadCredential=pgpass:/etc/job-hunter/pgpass
+Environment=PGPASSFILE=%d/pgpass
+Environment=HTTP_ADDR=127.0.0.1:8080
+ExecStartPre=/opt/job-hunter/current/db-migrate check
+ExecStart=/opt/job-hunter/current/job-hunter
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+StateDirectory=job-hunter
+StateDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=256M
+TasksMax=128
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

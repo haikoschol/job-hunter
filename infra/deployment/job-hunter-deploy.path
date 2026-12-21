@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch the durable Job Hunter release queue
+Wants=job-hunter-webhook.service
+After=job-hunter-webhook.service
+
+[Path]
+PathExistsGlob=/var/lib/job-hunter-webhook/pending-jh-*
+Unit=job-hunter-deploy.service
+
+[Install]
+WantedBy=multi-user.target

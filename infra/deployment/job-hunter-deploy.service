@@ -1,0 +1,22 @@
+[Unit]
+Description=Verify and deploy queued Job Hunter releases
+After=network-online.target job-hunter-webhook.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=root
+ExecStart=/usr/local/libexec/job-hunter-deploy process
+RuntimeMaxSec=20min
+TimeoutStopSec=150
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/job-hunter /var/lib/job-hunter-webhook
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=128M
+TasksMax=64
