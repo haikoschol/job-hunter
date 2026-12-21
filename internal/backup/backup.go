@@ -10,8 +10,6 @@ import (
 	"io"
 	"regexp"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 var snapshotID = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -51,9 +49,6 @@ func Run(ctx context.Context, cfg Config) (result Result, runErr error) {
 			runErr = errors.Join(runErr, errors.New("cannot save final backup status"))
 		}
 	}()
-	if err := validateSource(ctx, cfg.DatabaseURL); err != nil {
-		return result, err
-	}
 	if err := unlockStale(ctx); err != nil {
 		return result, err
 	}
@@ -87,31 +82,6 @@ func Run(ctx context.Context, cfg Config) (result Result, runErr error) {
 		return result, fmt.Errorf("backup retention: %w", err)
 	}
 	return result, Check(ctx, false)
-}
-
-func validateSource(ctx context.Context, databaseURL string) error {
-	config, err := connectionConfig(databaseURL)
-	if err != nil {
-		return err
-	}
-	conn, err := pgx.ConnectConfig(ctx, config)
-	if err != nil {
-		return errors.New("cannot connect to the backup source database")
-	}
-	defer closeConnection(conn)
-	var valid bool
-	if err := conn.QueryRow(ctx, `SELECT count(*) = 1 AND coalesce(bool_and(NOT dirty), false) AND
-		to_regclass('public.jobs') IS NOT NULL AND to_regclass('public.applications') IS NOT NULL AND
-		to_regclass('public.interviews') IS NOT NULL FROM public.schema_migrations`).Scan(&valid); err != nil || !valid {
-		return errors.New("backup source must contain the application tables and one clean migration version")
-	}
-	return nil
-}
-
-func closeConnection(conn *pgx.Conn) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = conn.Close(ctx)
 }
 
 func unlockStale(ctx context.Context) error {

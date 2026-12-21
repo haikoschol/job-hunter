@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -14,10 +15,7 @@ import (
 var restoreName = regexp.MustCompile(`^job_hunter_restore_[a-z0-9_]+$`)
 
 type Recovery struct {
-	SnapshotID   string `json:"snapshot_id"`
-	Jobs         int64  `json:"jobs"`
-	Applications int64  `json:"applications"`
-	Interviews   int64  `json:"interviews"`
+	SnapshotID string `json:"snapshot_id"`
 }
 
 func Restore(ctx context.Context, cfg Config, selection, targetURL string) (Recovery, error) {
@@ -93,11 +91,11 @@ func Restore(ctx context.Context, cfg Config, selection, targetURL string) (Reco
 		"--single-transaction", "--exit-on-error", "--no-owner", "--no-acl", "--no-password", archive), nil); err != nil {
 		return Recovery{}, err
 	}
-	result := Recovery{SnapshotID: selected.ID}
-	if err := conn.QueryRow(ctx, `SELECT (SELECT count(*) FROM public.jobs),
-		(SELECT count(*) FROM public.applications), (SELECT count(*) FROM public.interviews)`).Scan(
-		&result.Jobs, &result.Applications, &result.Interviews); err != nil {
-		return result, errors.New("restore completed but the expected application tables could not be verified")
-	}
-	return result, nil
+	return Recovery{SnapshotID: selected.ID}, nil
+}
+
+func closeConnection(conn *pgx.Conn) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = conn.Close(ctx)
 }
