@@ -10,8 +10,12 @@ Group=job-hunter-backup
 EnvironmentFile=/etc/job-hunter/backup.env
 LoadCredential=pgpass:/etc/job-hunter/backup.pgpass
 LoadCredential=restic-password:/etc/job-hunter/backup.password
-Environment=PGPASSFILE=%d/pgpass
-Environment=RESTIC_PASSWORD_FILE=%d/restic-password
+RuntimeDirectory=job-hunter-backup-%i
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/bin/install -m 0600 %d/pgpass %t/job-hunter-backup-%i/pgpass
+ExecStartPre=/usr/bin/install -m 0600 %d/restic-password %t/job-hunter-backup-%i/restic-password
+Environment=PGPASSFILE=%t/job-hunter-backup-%i/pgpass
+Environment=RESTIC_PASSWORD_FILE=%t/job-hunter-backup-%i/restic-password
 ExecStart=/usr/local/libexec/job-hunter-backup %i
 TimeoutStartSec=65min
 TimeoutStopSec=15s
