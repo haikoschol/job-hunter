@@ -1,0 +1,30 @@
+[Unit]
+Description=Back up the Job Hunter PostgreSQL database to encrypted off-server storage
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=job-hunter-backup
+Group=job-hunter-backup
+EnvironmentFile=/etc/job-hunter/backup.env
+LoadCredential=pgpass:/etc/job-hunter/backup.pgpass
+LoadCredential=restic-password:/etc/job-hunter/backup.password
+Environment=PGPASSFILE=%d/pgpass
+Environment=RESTIC_PASSWORD_FILE=%d/restic-password
+ExecStart=/usr/local/libexec/job-hunter-backup %i
+TimeoutStartSec=65min
+TimeoutStopSec=15s
+StateDirectory=job-hunter-backup
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=384M
+TasksMax=64

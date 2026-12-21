@@ -1,0 +1,12 @@
+[Unit]
+Description=Nightly Job Hunter database backup
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+RandomizedDelaySec=5min
+AccuracySec=1min
+Persistent=yes
+Unit=job-hunter-backup@run.service
+
+[Install]
+WantedBy=timers.target

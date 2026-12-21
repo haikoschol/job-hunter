@@ -40,6 +40,14 @@ or the existing encrypted secrets setup, then run `db-migrate remote up` or
 use `PGPASSFILE` or `PGPASSWORD` for the password. An SSH tunnel can forward a
 local port to PostgreSQL on the server. `db-migrate --help` lists the commands.
 
+## Database backups
+
+Nightly PostgreSQL backups use restic encryption, a dedicated R2 bucket and 30-day
+retention. The standalone Go helper also restores into a separate empty database;
+systemd checks for failures and overdue backups. See
+[backup configuration and recovery](docs/BACKUPS.md) for the custom commands,
+protected configuration and accepted recovery gap.
+
 ## Server releases
 
 Successful checks on `main` publish immutable `jh-<12-character-commit>` releases
