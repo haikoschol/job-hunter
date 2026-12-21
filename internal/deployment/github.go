@@ -285,6 +285,9 @@ func (g github) downloadFile(ctx context.Context, url, path, digest string, limi
 	if hex.EncodeToString(hash.Sum(nil)) != digest {
 		return errors.New("release asset checksum mismatch")
 	}
+	if err := f.Chmod(mode); err != nil {
+		return err
+	}
 	return f.Sync()
 }
 
@@ -307,6 +310,7 @@ func writeSynced(path string, data []byte, mode os.FileMode) error {
 		return err
 	}
 	_, err = f.Write(data)
+	err = errors.Join(err, f.Chmod(mode))
 	err = errors.Join(err, f.Sync())
 	return errors.Join(err, f.Close())
 }

@@ -182,8 +182,10 @@ func (w *Worker) activate(ctx context.Context, tag string) error {
 }
 
 func (w *Worker) restart(ctx context.Context) error {
-	if err := w.command(ctx, "reset-failed", "job-hunter.service"); err != nil {
-		return err
+	if w.command(ctx, "is-failed", "--quiet", "job-hunter.service") == nil {
+		if err := w.command(ctx, "reset-failed", "job-hunter.service"); err != nil {
+			return err
+		}
 	}
 	return w.command(ctx, "restart", "job-hunter.service")
 }
