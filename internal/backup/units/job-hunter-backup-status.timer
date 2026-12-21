@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly Job Hunter backup freshness check
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+Unit=job-hunter-backup-status.service
+
+[Install]
+WantedBy=timers.target

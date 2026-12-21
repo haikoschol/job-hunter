@@ -1,0 +1,23 @@
+[Unit]
+Description=Detect failed, interrupted or overdue Job Hunter database backups
+
+[Service]
+Type=oneshot
+User=job-hunter-backup
+Group=job-hunter-backup
+ExecStart=/usr/local/libexec/job-hunter-backup status
+StateDirectory=job-hunter-backup
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/job-hunter-backup
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+MemoryMax=64M
+TasksMax=16

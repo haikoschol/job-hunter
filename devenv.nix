@@ -18,6 +18,7 @@ in
     go-migrate
     jq
     opentofu
+    restic
     sops
   ];
 
