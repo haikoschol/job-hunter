@@ -17,11 +17,8 @@ resource "digitalocean_droplet" "postgres" {
 
   lifecycle {
     precondition {
-      condition = (
-        data.digitalocean_region.selected.available &&
-        contains(data.digitalocean_region.selected.sizes, "s-1vcpu-1gb")
-      )
-      error_message = "The selected region must be available and offer the s-1vcpu-1gb Droplet size."
+      condition     = data.digitalocean_region.selected.available
+      error_message = "The selected region must be available."
     }
 
     precondition {
