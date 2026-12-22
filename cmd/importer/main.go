@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -17,6 +18,16 @@ func main() {
 
 func run() int {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	if len(os.Args) > 1 {
+		if os.Args[1] == "extract" && len(os.Args) > 2 {
+			return extractFiles(os.Args[2:], os.Stdout, logger)
+		}
+		fmt.Fprintln(os.Stderr, "usage: importer [extract FILE.html ...]")
+		if len(os.Args) == 2 && (os.Args[1] == "--help" || os.Args[1] == "-h") {
+			return 0
+		}
+		return 1
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		logger.Error("invalid configuration", "error", err.Error())
