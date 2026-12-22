@@ -95,3 +95,27 @@ Existing migration files must remain unchanged. Back up PostgreSQL before a sche
 change. A dirty migration stops deployment and requires manual recovery. After a
 worker crash, inspect `processing-*` in `/var/lib/job-hunter-webhook`, remove the
 resolved marker, then redeliver; interrupted deployments are never retried blindly.
+
+## Server database console
+
+pgconsole has read-only access throughout `job_hunter`, including future objects
+created by the migration role. Dedicated authentication rules limit its database
+login to this database over the local Unix socket.
+
+Copy `infra/pgconsole/` and `scripts/setup-pgconsole.sh` to the server, preserving
+their relative paths. With Docker Compose v2, jq, OpenSSL and the existing
+PostgreSQL/Caddy services available, run `bash scripts/setup-pgconsole.sh user`
+as root; `user` is the production migration role. Apply the DNS records in
+`infra/` before exposing the HTTPS site. Manage the service directly with:
+
+```bash
+docker compose --project-name job-hunter-pgconsole \
+  --env-file /etc/job-hunter-pgconsole/runtime.env \
+  -f /opt/job-hunter-pgconsole/compose.yaml up -d --force-recreate --wait
+```
+
+Use the same Compose arguments with `stop`, `restart`, `ps` or `logs`.
+Read `/etc/job-hunter-pgconsole/login` privately over SSH and store it in your
+password manager. Setup preserves credentials. Access policy lives in
+`infra/pgconsole/access.sql` and `pgconsole.toml.template`; enabling writes later
+also requires updating the IAM permissions and production banner in the template.
