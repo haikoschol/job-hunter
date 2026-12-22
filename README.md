@@ -95,3 +95,20 @@ Existing migration files must remain unchanged. Back up PostgreSQL before a sche
 change. A dirty migration stops deployment and requires manual recovery. After a
 worker crash, inspect `processing-*` in `/var/lib/job-hunter-webhook`, remove the
 resolved marker, then redeliver; interrupted deployments are never retried blindly.
+
+## Server database console
+
+pgconsole uses a dedicated read-only database role. New tables require explicit
+grants; migration metadata is excluded. Its container is limited to 256 MB and
+listens on loopback behind the existing Caddy HTTPS proxy.
+
+Build `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/job-hunter-pgconsole ./cmd/pgconsole`
+and copy that binary to the database server. With Docker, Docker Compose v2 and
+the existing PostgreSQL/Caddy services available, run it as root with `setup`,
+then `/usr/local/libexec/job-hunter-pgconsole start`. After applying the pgconsole
+DNS records in `infra/`, run `/usr/local/libexec/job-hunter-pgconsole activate`.
+Activation restores the previous Caddy configuration if its checks fail.
+
+Read `/etc/job-hunter-pgconsole/login` privately over SSH and store the login in
+your password manager. Credentials persist across setup runs. Use `check-public`
+to verify HTTPS, login and read-only database access; `stop` stops only pgconsole.

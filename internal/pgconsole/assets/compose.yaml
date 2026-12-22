@@ -1,0 +1,47 @@
+services:
+  pgconsole:
+    # pgconsole 1.3.0, matching the reference deployment.
+    image: pgplex/pgconsole@sha256:b7e9122ca7dd51637ff5d2d0030db9254b5f862025055dbfe6c03cb1115da0de
+    platform: linux/amd64
+    restart: unless-stopped
+    user: "${PGCONSOLE_UID:?Run setup first}:${PGCONSOLE_GID:?Run setup first}"
+    entrypoint: ["node", "dist/server.mjs", "--config", "/etc/pgconsole.toml"]
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=192
+      PORT: "9876"
+    ports:
+      - "127.0.0.1:9876:9876"
+    volumes:
+      - type: bind
+        source: /etc/job-hunter-pgconsole/pgconsole.toml
+        target: /etc/pgconsole.toml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/run/postgresql
+        target: /var/run/postgresql
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:9876/api/auth/session').then(async r=>{const s=await r.json();process.exit(r.ok&&s.authEnabled===true&&s.user===null?0:1)}).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
